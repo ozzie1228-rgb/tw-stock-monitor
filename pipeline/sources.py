@@ -301,12 +301,22 @@ def taifex_foreign_oi() -> dict | None:
     """期交所：外資臺股期貨多空淨額未平倉口數（僅最新一日，歷史由 state/ 累積）。"""
     r = _get("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate")
     if r is None:
-        return None
-    for x in r.json():
-        name, who = str(_pick(x, "商品名稱", "ContractName") or ""), str(_pick(x, "身份別", "Item", "Identity") or "")
-        if ("臺股期貨" in name or "TX" in name.upper()) and ("外資" in who or "Foreign" in who):
-            return {"date": _roc(_pick(x, "日期", "Date")), "net_oi": _num(_pick(x, "多空淨額未平倉口數", "NetOpenInterest", "OpenInterest(Net)"))}
-    return None
+        raise RuntimeError("期交所 OpenAPI 無回應")
+    rows = r.json()
+    for x in rows:
+        vals = " ".join(str(v) for v in x.values())
+        name = str(_pick(x, "商品名稱", "ContractName", "Contract") or vals)
+        who = str(_pick(x, "身份別", "Item", "Identity", "Institutional") or vals)
+        if ("臺股期貨" in name or "台股期貨" in name or name.strip().upper() in ("TX", "TXF")) and ("外資" in who or "Foreign" in who):
+            net = _num(_pick(x, "多空淨額未平倉口數", "未平倉口數多空淨額", "NetOpenInterest", "OpenInterest(Net)", "OINet"))
+            if net is None:  # 以多方減空方未平倉口數推算
+                lo = _num(_pick(x, "多方未平倉口數", "LongOpenInterest"))
+                sh = _num(_pick(x, "空方未平倉口數", "ShortOpenInterest"))
+                net = lo - sh if lo is not None and sh is not None else None
+            if net is not None:
+                return {"date": _roc(_pick(x, "日期", "Date")), "net_oi": net}
+    sample = rows[0] if rows else {}
+    raise RuntimeError(f"找不到外資臺股期貨列；共 {len(rows)} 列，欄位：{list(sample.keys())[:14]}；首列：{str(sample)[:220]}")
 
 
 def put_call() -> list[dict]:

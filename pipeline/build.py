@@ -39,12 +39,13 @@ def fetch_live(cfg: dict, watch: list[dict]) -> dict:
 
     def track(name, fn, *a, empty=None):
         t = time.time()
+        note = None
         try:
             v = fn(*a)
         except Exception as e:  # noqa: BLE001
-            print(f"[warn] {name}: {e}"); v = empty
+            print(f"[warn] {name}: {e}"); v = empty; note = str(e)[:400]
         n = len(v) if hasattr(v, "__len__") else (1 if v else 0)
-        status.append({"name": name, "ok": bool(n), "n": n, "sec": round(time.time() - t, 1)})
+        status.append({"name": name, "ok": bool(n), "n": n, "sec": round(time.time() - t, 1), "note": note})
         return v
 
     uni = track("上市櫃公司清單（證交所/櫃買）", SRC.universe)
