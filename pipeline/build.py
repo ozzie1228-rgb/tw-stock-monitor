@@ -75,6 +75,7 @@ def fetch_live(cfg: dict, watch: list[dict]) -> dict:
             "foi": track("外資台指期未平倉（期交所）", SRC.taifex_foreign_oi, empty=None),
             "pc": track("Put/Call Ratio（期交所）", SRC.put_call, empty=[]),
             "fred": track("美債／Fed／通膨（FRED）", SRC.fred, list(SRC.FRED_SERIES), empty={}),
+            "official": track("官方收盤行情（證交所／櫃買）", SRC.official_eod, 5, empty={}),
             "sources": status, "demo": False}
 
 
@@ -85,6 +86,7 @@ def run(data: dict, cfg: dict, watch: list[dict], fomc: dict):
         shutil.rmtree(OUT)
     (OUT / "prices").mkdir(parents=True)
     mkt = data["market"]
+    data["overlay"] = apply_official(data)
     bench = mkt["^TWII"]["c"]
     bench_ma60 = bench.rolling(60).mean()
     bench_ok = (bench > bench_ma60)
@@ -109,7 +111,10 @@ def run(data: dict, cfg: dict, watch: list[dict], fomc: dict):
         thr = cfg["score_threshold"]
         item = {k: r.get(k) for k in ("c", "ret5", "ret20", "ret60", "rs60", "pos52", "bias20", "ma20", "ma60",
                                       "vr", "rsi", "k", "d", "macd_hist", "atr", "turnover20", "hi52", "lo52")}
-        item.update(code=code, name=names.get(code, code), ind=inds.get(code, "其他"),
+        for k in ("c", "hi52", "lo52", "ma20", "ma60"):
+            if item.get(k) is not None:
+                item[k] = round(float(item[k]), 4)
+        item.update(code=code, name=names.get(code, code), ind=inds.get(code, "其他"), last_date=df.index[-1].strftime("%Y-%m-%d"),
                     chg1=r["c"] / p["c"] - 1, score=None if np.isnan(sc) else round(sc, 1),
                     score_prev=None if np.isnan(p["score"]) else round(p["score"], 1), why=why, bear=S.bear_flags(r),
                     cross_today=bool(sc >= thr and (np.isnan(p["score"]) or p["score"] < thr)),
@@ -305,8 +310,48 @@ def run(data: dict, cfg: dict, watch: list[dict], fomc: dict):
     jdump(watch, OUT / "watchlist.json")
     jdump({"generated": now.isoformat(), "demo": data.get("demo", False), "n_stocks": len(snap),
            "last_trade_date": market["taiex"]["date"], "demo_note": data.get("demo_note"), "sources": data.get("sources", []),
+           "intraday": (not data.get("demo")) and now.weekday() < 5 and (8, 45) <= (now.hour, now.minute) < (14, 30),
+           "official": data.get("overlay"),
            "elapsed_sec": round(time.time() - t0)}, OUT / "meta.json")
     print(f"[build] 完成，共 {time.time()-t0:.0f}s")
+
+
+def apply_official(data: dict) -> dict | None:
+    """以證交所／櫃買中心官方收盤行情覆蓋或補上 Yahoo 的日 K（Yahoo 偶有缺棒、延遲或盤中值）。"""
+    off = data.get("official") or {}
+    q = off.get("quotes") or {}
+    if not q:
+        return None
+    replaced = added = 0
+    cols = ["o", "h", "l", "c", "v"]
+    for code, df in data["prices"].items():
+        for d, quotes in q.items():
+            v = quotes.get(code)
+            if not v:
+                continue
+            ts = pd.Timestamp(d)
+            if ts in df.index:
+                replaced += 1
+            else:
+                added += 1
+            df.loc[ts, cols] = list(v)
+        data["prices"][code] = df.sort_index()
+    tw = data["market"].get("^TWII")
+    for d, c in (off.get("taiex") or {}).items():
+        if tw is None:
+            break
+        ts = pd.Timestamp(d)
+        if ts in tw.index:
+            tw.loc[ts, "c"] = c
+            tw.loc[ts, "h"] = max(tw.loc[ts, "h"], c)
+            tw.loc[ts, "l"] = min(tw.loc[ts, "l"], c)
+        else:
+            tw.loc[ts, ["o", "h", "l", "c", "v"]] = [c, c, c, c, 0]
+    if tw is not None:
+        data["market"]["^TWII"] = tw.sort_index()
+    info = {"dates": sorted(q), "replaced": replaced, "added": added, "taiex_dates": sorted(off.get("taiex") or {})}
+    print("[build] 官方收盤覆蓋", info)
+    return info
 
 
 def _track_record(pk: dict, closes: dict, today: str, demo: bool) -> dict:

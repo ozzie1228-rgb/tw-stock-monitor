@@ -132,7 +132,7 @@ def prices(symbols: list[str], period: str = "2y") -> dict[str, pd.DataFrame]:
     for i in range(0, len(symbols), 80):
         chunk = symbols[i:i + 80]
         try:
-            raw = yf.download(chunk, period=period, interval="1d", group_by="ticker", auto_adjust=True,
+            raw = yf.download(chunk, period=period, interval="1d", group_by="ticker", auto_adjust=False,
                               progress=False, threads=True)
         except Exception as e:  # noqa: BLE001
             print("[warn] yfinance", e); continue
@@ -329,3 +329,75 @@ def put_call() -> list[dict]:
                     "pc_oi": _num(_pick(x, "未平倉量比率", "OpenInterestRatio", "PutCallOIRatio")),
                     "pc_vol": _num(_pick(x, "成交量比率", "VolumeRatio", "PutCallVolumeRatio"))})
     return sorted([o for o in out if o["date"]], key=lambda o: o["date"])
+
+
+# ------------------------------------------------------------ 官方收盤行情（覆蓋 Yahoo，確保收盤價與漲跌正確）
+def _f2(x):
+    v = _num(x)
+    return v if v is not None and v > 0 else None
+
+
+def _twse_day(ds: str) -> tuple[dict, float | None]:
+    """證交所 MI_INDEX：回傳 ({代號: (開,高,低,收,量)}, 加權指數收盤)。支援 tables 新格式與 fieldsN/dataN 舊格式。"""
+    r = _get(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={ds}&type=ALLBUT0999&response=json")
+    if r is None:
+        return {}, None
+    j = r.json()
+    if j.get("stat") != "OK":
+        return {}, None
+    tables = list(j.get("tables") or [])
+    for k in list(j.keys()):
+        if k.startswith("fields") and k[6:].isdigit():
+            tables.append({"fields": j[k], "data": j.get("data" + k[6:], [])})
+    quotes, taiex = {}, None
+    for t in tables:
+        f = [str(x) for x in (t.get("fields") or [])]
+        data = t.get("data") or []
+        if "證券代號" in f and "收盤價" in f:
+            ic, io, ih, il, ix, iv = (f.index(n) for n in ("證券代號", "開盤價", "最高價", "最低價", "收盤價", "成交股數"))
+            for row in data:
+                c = _f2(row[ix])
+                if c is None:
+                    continue
+                quotes[str(row[ic]).strip()] = (_f2(row[io]) or c, _f2(row[ih]) or c, _f2(row[il]) or c, c, _num(row[iv]) or 0)
+        elif "收盤指數" in f:
+            ii, ix = f.index("指數") if "指數" in f else 0, f.index("收盤指數")
+            for row in data:
+                if "發行量加權股價指數" in str(row[ii]):
+                    taiex = _f2(row[ix])
+    return quotes, taiex
+
+
+def _tpex_latest() -> tuple[str | None, dict]:
+    r = _get("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes")
+    if r is None:
+        return None, {}
+    out, day = {}, None
+    for x in r.json():
+        code = str(_pick(x, "SecuritiesCompanyCode", "代號") or "").strip()
+        c = _f2(_pick(x, "Close", "收盤"))
+        if not code or c is None:
+            continue
+        day = day or _roc(_pick(x, "Date", "日期"))
+        out[code] = (_f2(_pick(x, "Open", "開盤")) or c, _f2(_pick(x, "High", "最高")) or c, _f2(_pick(x, "Low", "最低")) or c, c,
+                     _num(_pick(x, "TradingShares", "TradeVolume", "成交股數")) or 0)
+    return day, out
+
+
+def official_eod(days: int = 5) -> dict:
+    """近 N 個交易日的上市官方收盤行情＋最新一日上櫃收盤行情。"""
+    by_date, taiex = {}, {}
+    for ds in _twse_days(days):
+        if len(by_date) >= days:
+            break
+        q, ti = _twse_day(ds)
+        time.sleep(1.5)
+        if q:
+            d = f"{ds[:4]}-{ds[4:6]}-{ds[6:]}"
+            by_date[d] = q
+            if ti:
+                taiex[d] = ti
+    tday, tq = _tpex_latest()
+    if tday and tq:
+        by_date.setdefault(tday, {}).update(tq)
+    return {"quotes": by_date, "taiex": taiex} if by_date else {}

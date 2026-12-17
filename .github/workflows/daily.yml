@@ -2,8 +2,11 @@ name: 每日更新資料與部署網站
 
 on:
   schedule:
-    - cron: "10 7 * * 1-5"    # 台北 15:10（台股收盤、法人資料公布後）
-    - cron: "40 23 * * 0-4"   # 台北 07:40（美股收盤、FRED 更新後，刷新美債/Fed 與國際指標）
+    # GitHub 排程可能延遲或略過，所以收盤後排三次，任一次成功即可
+    - cron: "40 6 * * 1-5"    # 台北 14:40：官方收盤行情
+    - cron: "40 7 * * 1-5"    # 台北 15:40：三大法人公布後（推播用這次）
+    - cron: "50 13 * * 1-5"   # 台北 21:50：融資融券公布後
+    - cron: "40 23 * * 0-4"   # 台北 07:40：美股收盤、FRED 更新後
   workflow_dispatch:
   push:
     branches: [main]
@@ -37,7 +40,7 @@ jobs:
       - name: 前後端引擎一致性檢查
         run: python tests/test_parity.py
       - name: 推播每日摘要與警示（選用）
-        if: github.event.schedule == '10 7 * * 1-5' || github.event_name == 'workflow_dispatch'
+        if: github.event.schedule == '40 7 * * 1-5' || github.event_name == 'workflow_dispatch'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

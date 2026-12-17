@@ -85,8 +85,11 @@
     try {
       const [meta, wl] = await Promise.all([J('meta'), J('watchlist')]);
       WL.base = wl;
-      $('#status').innerHTML = meta.demo ? `<span class="pill demo" title="${esc(meta.demo_note)}"><span class="d"></span>預覽資料 · ${esc(meta.last_trade_date)}</span>` : `<span class="pill live"><span class="d"></span>資料日 ${esc(meta.last_trade_date)}</span>`;
-      $('#sidefoot').innerHTML = `更新 ${new Date(meta.generated).toLocaleString('zh-TW', { hour12: false })}<br>${F.int(meta.n_stocks)} 檔 · 交易日 15:10／07:40 自動更新`;
+      const hm = new Date(meta.generated).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+      $('#status').innerHTML = meta.demo ? `<span class="pill demo" title="${esc(meta.demo_note)}"><span class="d"></span>預覽資料 · ${esc(meta.last_trade_date)}</span>`
+        : meta.intraday ? `<span class="pill demo" title="這次更新在交易時間內執行，價格為盤中值，收盤後的排程會改為官方收盤價"><span class="d"></span>盤中資料 ${esc(meta.last_trade_date)} ${hm}（非收盤）</span>`
+        : `<span class="pill live" title="${meta.official ? '收盤價已用證交所／櫃買中心官方行情校正：' + esc((meta.official.dates || []).join('、')) : ''}"><span class="d"></span>收盤資料 ${esc(meta.last_trade_date)}${meta.official ? ' · 官方校正' : ''}</span>`;
+      $('#sidefoot').innerHTML = `更新 ${new Date(meta.generated).toLocaleString('zh-TW', { hour12: false })}<br>${F.int(meta.n_stocks)} 檔 · 交易日 14:40／15:40／21:50 自動更新`;
     } catch (e) { console.warn(e); }
     window.addEventListener('hashchange', route);
     route(); tape(); bell();
