@@ -1,0 +1,54 @@
+name: 新增／移除追蹤標的
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "代號（台股如 2330、00712；美股如 NVDA）"
+        required: true
+      name:
+        description: "名稱（可留空）"
+        required: false
+      action:
+        description: "add 新增 / remove 移除"
+        required: true
+        default: add
+        type: choice
+        options: [add, remove]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 更新 config/watchlist.json
+        env:
+          CODE: ${{ inputs.code }}
+          NAME: ${{ inputs.name }}
+          ACT: ${{ inputs.action }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          code = os.environ["CODE"].strip().upper()
+          assert re.fullmatch(r"[0-9A-Z.\-]{1,12}", code), "代號格式不正確"
+          p = "config/watchlist.json"
+          d = json.load(open(p, encoding="utf-8"))
+          d["tickers"] = [t for t in d["tickers"] if t["code"] != code]
+          if os.environ["ACT"] == "add":
+              d["tickers"].append({"code": code, "name": os.environ.get("NAME") or code})
+          json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print(os.environ["ACT"], code, "→", len(d["tickers"]), "檔")
+          PY
+      - name: 提交並重新產生網站
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "watchlist: ${{ inputs.action }} ${{ inputs.code }}" || exit 0
+          git push
+          gh workflow run daily.yml --ref main

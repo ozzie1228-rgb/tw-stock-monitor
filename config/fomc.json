@@ -1,0 +1,11 @@
+{
+  "source": "Federal Reserve 2026-11-12 修訂之 2027 年暫定會議日程（https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm）",
+  "last_decision": {"date": "2026-12-09", "action": "升息 1 碼", "range": "4.00%–4.25%", "note": "12-0 全票；點陣圖暗示 2027 年再升息兩次"},
+  "meetings": [
+    {"date": "2027-01-27", "sep": false}, {"date": "2027-03-17", "sep": true},
+    {"date": "2027-04-28", "sep": false}, {"date": "2027-06-09", "sep": true},
+    {"date": "2027-07-28", "sep": false}, {"date": "2027-09-15", "sep": true},
+    {"date": "2027-10-27", "sep": false, "note": "策略討論會議，不做利率決策"},
+    {"date": "2027-11-17", "sep": true}, {"date": "2028-01-26", "sep": false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "note": "投資組合預設存在瀏覽器本機（不會上傳）。若 repo 為私人且想讓每日通知包含持股停損警示，可複製為 config/portfolio.json。公開 repo 請勿放入真實持股。",
+  "cash": 300000,
+  "positions": [
+    {"code": "00712", "shares": 5000, "cost": 8.20},
+    {"code": "2330", "shares": 100, "cost": 1650}
+  ]
+}

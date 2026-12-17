@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股策略觀測台</title>
+<meta name="claude:search" content="台股研究終端：大盤多空與情緒、全球市場、三大法人與融資籌碼、產業輪動與市場熱力圖、多因子選股篩選、每日利多利空、投資組合損益與風險、美債與 Fed 觀測、財經行事曆、策略回測。深色專業交易終端風格。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233d8bfd'/><path d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-tc@5.0.18/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-tc@5.0.18/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-tc@5.0.18/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.18/500.css">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t.replace(/"/g,'')}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" id="side">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 3 7-8"/></svg></div><div><b>台股策略觀測台</b><small>Taiwan Equity Desk</small></div></div>
+    <div class="navg">市場</div>
+    <a href="#overview" data-r="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>市場總覽</a>
+    <a href="#global" data-r="global"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>全球市場</a>
+    <a href="#chips" data-r="chips"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h14M7 13h10M9 18h6"/></svg>籌碼與情緒</a>
+    <a href="#sectors" data-r="sectors"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>產業輪動</a>
+    <div class="navg">選股</div>
+    <a href="#picks" data-r="picks"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>每日建議</a>
+    <a href="#screener" data-r="screener"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>選股篩選</a>
+    <a href="#watch" data-r="watch"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>追蹤清單</a>
+    <div class="navg">投資組合</div>
+    <a href="#portfolio" data-r="portfolio"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 12h18"/></svg>我的投組</a>
+    <div class="navg">研究</div>
+    <a href="#macro" data-r="macro"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg>美債與 Fed</a>
+    <a href="#calendar" data-r="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>財經行事曆</a>
+    <a href="#backtest" data-r="backtest"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>策略回測</a>
+    <a href="#status" data-r="status"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18z"/><path d="M12 7v5l3 3"/></svg>資料狀態</a>
+    <div class="side-foot" id="sidefoot"></div>
+  </nav>
+  <div class="main">
+    <div class="tape" id="tape"><div class="tape-in" id="tapein"></div></div>
+    <header class="top">
+      <button class="ib only-m" id="menu" aria-label="選單"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="ttl"><h1 id="title">市場總覽</h1><div id="sub" class="sub"></div></div>
+      <div class="sp"></div>
+      <span id="status"></span>
+      <button class="search-btn" id="openk"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>搜尋股票、功能</span><kbd>/</kbd></button>
+      <div class="bellwrap"><button class="ib" id="bell" aria-label="警示"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg><i id="belln"></i></button><div class="pop" id="bellpop"></div></div>
+      <button class="ib" id="theme" aria-label="切換深淺色"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></button>
+    </header>
+    <section id="view"><div class="loading"><i></i>載入資料中</div></section>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+<div class="kmodal" id="kmodal"><div class="kbox"><input id="kq" placeholder="輸入代號、名稱或功能，例如 2330、台積電、投組" autocomplete="off"><div id="klist"></div><div class="khint"><span>↑↓ 選擇</span><span>Enter 開啟</span><span>Esc 關閉</span></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/pages.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

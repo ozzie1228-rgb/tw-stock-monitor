@@ -1,0 +1,66 @@
+name: 每日更新資料與部署網站
+
+on:
+  schedule:
+    - cron: "10 7 * * 1-5"    # 台北 15:10（台股收盤、法人資料公布後）
+    - cron: "40 23 * * 0-4"   # 台北 07:40（美股收盤、FRED 更新後，刷新美債/Fed 與國際指標）
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["config/**", "site/**", "pipeline/**", ".github/workflows/daily.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 抓取資料、計算指標、回測、產生分析師報告
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # 選用：設定後由 Claude 撰寫晨報敘述
+          TZ: Asia/Taipei
+        run: python -m pipeline.build
+      - name: 前後端引擎一致性檢查
+        run: python tests/test_parity.py
+      - name: 推播每日摘要與警示（選用）
+        if: github.event.schedule == '10 7 * * 1-5' || github.event_name == 'workflow_dispatch'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: python -m pipeline.notify || echo "notify skipped"
+      - name: 保存建議實績紀錄
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add state/
+          git diff --cached --quiet || git commit -m "chore: 更新建議實績紀錄 $(date +%F)"
+          git push || echo "push skipped"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

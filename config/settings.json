@@ -1,0 +1,9 @@
+{
+  "history_period": "2y",
+  "score_threshold": 65,
+  "min_turnover": 20000000,
+  "max_bull_picks": 12,
+  "max_bear_picks": 12,
+  "llm_model": "claude-sonnet-5-5",
+  "focus_etf": "00712"
+}
